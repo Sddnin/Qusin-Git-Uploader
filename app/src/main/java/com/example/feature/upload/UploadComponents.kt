@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cancel
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Pause
@@ -38,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,14 +47,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.core.common.AppResult
 import com.example.core.common.AppStrings
 import com.example.core.common.FormatUtils
 import com.example.core.designsystem.CyberBadge
 import com.example.core.designsystem.CyberGradientProgressBar
 import com.example.core.designsystem.GlassCard
 import com.example.core.designsystem.LocalCyberPalette
+import com.example.core.storage.BuildLogExporter
 import com.example.domain.model.UploadStage
 import com.example.domain.model.UploadTaskModel
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -214,27 +219,52 @@ fun UploadTaskCard(
   }
 
   if (showLogs) {
+    val logScope = rememberCoroutineScope()
+    var savedMsg by remember { mutableStateOf<String?>(null) }
+    val rawLogs = task.logs.ifBlank { "No logs yet." }
     AlertDialog(
       onDismissRequest = { showLogs = false },
       title = { Text("${task.projectName} • Logs") },
       text = {
-        Surface(
-          shape = RoundedCornerShape(12.dp),
-          color = palette.terminalBg,
-          modifier = Modifier.fillMaxWidth(),
-        ) {
-          Text(
-            text = task.logs.ifBlank { "No logs yet." },
-            style = MaterialTheme.typography.labelSmall,
-            color = palette.terminalText,
-            modifier = Modifier
-              .padding(12.dp)
-              .verticalScroll(rememberScrollState()),
-          )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = palette.terminalBg,
+            modifier = Modifier.fillMaxWidth(),
+          ) {
+            Text(
+              text = rawLogs,
+              style = MaterialTheme.typography.labelSmall,
+              color = palette.terminalText,
+              modifier = Modifier
+                .padding(12.dp)
+                .verticalScroll(rememberScrollState()),
+            )
+          }
+          savedMsg?.let { msg ->
+            Text(msg, style = MaterialTheme.typography.labelSmall, color = palette.successAccent)
+          }
         }
       },
       confirmButton = {
-        TextButton(onClick = { showLogs = false }) { Text(strings.close) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          OutlinedButton(
+            onClick = {
+              logScope.launch {
+                val exporter = BuildLogExporter(context)
+                when (val res = exporter.saveTextToDownloads("${task.projectName}_task.log", rawLogs)) {
+                  is AppResult.Success -> savedMsg = "${strings.buildLogSavedMsg}: ${res.data.displayLocation}"
+                  is AppResult.Failure -> savedMsg = res.error.title(strings.isVi)
+                }
+              }
+            },
+          ) {
+            Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(strings.downloadLogBtn)
+          }
+          TextButton(onClick = { showLogs = false }) { Text(strings.close) }
+        }
       },
     )
   }

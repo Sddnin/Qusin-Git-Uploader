@@ -205,11 +205,15 @@ data class UploadHistoryModel(
 )
 
 data class AppSettings(
+  val activePlatform: TargetPlatform = TargetPlatform.GITHUB,
   val isDarkMode: Boolean = true,
   val language: AppLanguage = AppLanguage.SYSTEM,
   val defaultRepoFullName: String = "",
   val defaultBranch: String = "main",
   val defaultCommitMessage: String = "Update project via Qusin Git Uploader",
+  val defaultVercelProjectId: String = "",
+  val defaultVercelProjectName: String = "",
+  val defaultVercelTeamId: String = "",
   val lfsEnabled: Boolean = true,
   val lfsThresholdMb: Int = 50,
   val uploadConcurrency: Int = 4,

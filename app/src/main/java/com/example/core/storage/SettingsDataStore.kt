@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.core.common.AppLanguage
 import com.example.domain.model.AppSettings
+import com.example.domain.model.TargetPlatform
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -22,18 +23,28 @@ class SettingsDataStore(context: Context) {
   val settingsFlow: Flow<AppSettings> = dataStore.data.map { prefs ->
     val langCode = prefs[KEY_LANGUAGE] ?: AppLanguage.SYSTEM.code
     val lang = AppLanguage.entries.firstOrNull { it.code == langCode } ?: AppLanguage.SYSTEM
+    val platformName = prefs[KEY_ACTIVE_PLATFORM] ?: TargetPlatform.GITHUB.name
+    val platform = TargetPlatform.entries.firstOrNull { it.name == platformName } ?: TargetPlatform.GITHUB
     AppSettings(
+      activePlatform = platform,
       isDarkMode = prefs[KEY_DARK_MODE] ?: true,
       language = lang,
       defaultRepoFullName = prefs[KEY_DEFAULT_REPO] ?: "",
       defaultBranch = prefs[KEY_DEFAULT_BRANCH] ?: "main",
       defaultCommitMessage = prefs[KEY_DEFAULT_COMMIT_MSG] ?: "Update project via Qusin Git Uploader",
+      defaultVercelProjectId = prefs[KEY_DEFAULT_VERCEL_PROJECT_ID] ?: "",
+      defaultVercelProjectName = prefs[KEY_DEFAULT_VERCEL_PROJECT_NAME] ?: "",
+      defaultVercelTeamId = prefs[KEY_DEFAULT_VERCEL_TEAM_ID] ?: "",
       lfsEnabled = prefs[KEY_LFS_ENABLED] ?: true,
       lfsThresholdMb = prefs[KEY_LFS_THRESHOLD_MB] ?: 50,
       uploadConcurrency = (prefs[KEY_CONCURRENCY] ?: 4).coerceIn(1, 6),
       maxExtractionSizeMb = prefs[KEY_MAX_EXTRACT_MB] ?: 500,
       excludedFolders = prefs[KEY_EXCLUDED_FOLDERS] ?: AppSettings.DEFAULT_EXCLUDED_FOLDERS,
     )
+  }
+
+  suspend fun setActivePlatform(platform: TargetPlatform) {
+    dataStore.edit { it[KEY_ACTIVE_PLATFORM] = platform.name }
   }
 
   suspend fun setDarkMode(dark: Boolean) {
@@ -48,6 +59,14 @@ class SettingsDataStore(context: Context) {
     dataStore.edit {
       it[KEY_DEFAULT_REPO] = repoFullName
       it[KEY_DEFAULT_BRANCH] = branch
+    }
+  }
+
+  suspend fun setDefaultVercelProject(projectId: String, projectName: String, teamId: String) {
+    dataStore.edit {
+      it[KEY_DEFAULT_VERCEL_PROJECT_ID] = projectId
+      it[KEY_DEFAULT_VERCEL_PROJECT_NAME] = projectName
+      it[KEY_DEFAULT_VERCEL_TEAM_ID] = teamId
     }
   }
 
@@ -75,11 +94,15 @@ class SettingsDataStore(context: Context) {
   }
 
   companion object {
+    private val KEY_ACTIVE_PLATFORM = stringPreferencesKey("active_platform")
     private val KEY_DARK_MODE = booleanPreferencesKey("dark_mode")
     private val KEY_LANGUAGE = stringPreferencesKey("language")
     private val KEY_DEFAULT_REPO = stringPreferencesKey("default_repo")
     private val KEY_DEFAULT_BRANCH = stringPreferencesKey("default_branch")
     private val KEY_DEFAULT_COMMIT_MSG = stringPreferencesKey("default_commit_msg")
+    private val KEY_DEFAULT_VERCEL_PROJECT_ID = stringPreferencesKey("default_vercel_project_id")
+    private val KEY_DEFAULT_VERCEL_PROJECT_NAME = stringPreferencesKey("default_vercel_project_name")
+    private val KEY_DEFAULT_VERCEL_TEAM_ID = stringPreferencesKey("default_vercel_team_id")
     private val KEY_LFS_ENABLED = booleanPreferencesKey("lfs_enabled")
     private val KEY_LFS_THRESHOLD_MB = intPreferencesKey("lfs_threshold_mb")
     private val KEY_CONCURRENCY = intPreferencesKey("upload_concurrency")

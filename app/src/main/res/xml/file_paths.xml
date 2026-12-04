@@ -3,4 +3,7 @@
     <cache-path
         name="apk_updates"
         path="apk_updates/" />
+    <cache-path
+        name="build_logs"
+        path="qusin_logs/" />
 </paths>

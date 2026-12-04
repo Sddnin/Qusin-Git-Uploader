@@ -25,8 +25,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.CallSplit
 import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.ExpandLess
@@ -38,6 +40,7 @@ import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -80,26 +83,39 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.example.core.common.LocalStrings
-import com.example.core.security.GitHubOAuthManager
-import com.example.core.security.OAuthBrowserLauncher
 import com.example.core.designsystem.AppErrorCard
 import com.example.core.designsystem.CyberBadge
 import com.example.core.designsystem.GlassCard
 import com.example.core.designsystem.LocalCyberPalette
 import com.example.core.designsystem.SkeletonShimmerBox
+import com.example.core.security.GitHubOAuthManager
+import com.example.core.security.OAuthBrowserLauncher
+import com.example.domain.model.TargetPlatform
 
 @OptIn(ExperimentalLayoutApi::class)
-
 @Composable
 fun RepositoryScreen(
   viewModel: RepositoryViewModel,
+  vercelViewModel: VercelViewModel,
+  onOpenFileExplorer: () -> Unit,
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
+  val vercelState by vercelViewModel.uiState.collectAsStateWithLifecycle()
   val strings = LocalStrings.current
   val palette = LocalCyberPalette.current
   val context = LocalContext.current
   val clipboard = LocalClipboardManager.current
   val toolbarColorInt = MaterialTheme.colorScheme.surface.toArgb()
+
+  if (state.activePlatform == TargetPlatform.VERCEL) {
+    VercelHubSection(
+      state = vercelState,
+      viewModel = vercelViewModel,
+      logExporter = viewModel.logExporter,
+      strings = strings,
+    )
+    return
+  }
 
   var tokenInput by remember { mutableStateOf("") }
   var clientIdInput by remember(state.oauthClientId) { mutableStateOf(state.oauthClientId) }
@@ -579,13 +595,31 @@ fun RepositoryScreen(
             }
 
             Spacer(Modifier.height(10.dp))
-            OutlinedButton(
-              onClick = { viewModel.cloneZipballSnapshot() },
-              modifier = Modifier.testTag("clone_repo_snapshot_btn"),
+            FlowRow(
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-              Icon(Icons.Rounded.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
-              Spacer(Modifier.width(6.dp))
-              Text(strings.cloneInspectRepo)
+              Button(
+                onClick = { viewModel.openSelectedRepoInExplorer(onOpenFileExplorer) },
+                modifier = Modifier.testTag("browse_repo_files_btn"),
+                colors = ButtonDefaults.buttonColors(
+                  containerColor = palette.cyanGlow,
+                  contentColor = Color(0xFF08111E),
+                ),
+              ) {
+                Icon(Icons.Rounded.Code, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(strings.browseEditRepoFilesBtn, fontWeight = FontWeight.SemiBold)
+              }
+
+              OutlinedButton(
+                onClick = { viewModel.cloneZipballSnapshot() },
+                modifier = Modifier.testTag("clone_repo_snapshot_btn"),
+              ) {
+                Icon(Icons.Rounded.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(strings.cloneInspectRepo)
+              }
             }
 
             if (state.commits.isNotEmpty()) {
@@ -618,8 +652,127 @@ fun RepositoryScreen(
             }
           }
         }
+
+        // GitHub Actions Build Error Logs Card
+        item {
+          GlassCard(modifier = Modifier.fillMaxWidth()) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f),
+              ) {
+                Icon(Icons.Rounded.Terminal, contentDescription = null, tint = palette.warningAccent)
+                Text(strings.actionsRunsTitle, style = MaterialTheme.typography.titleMedium)
+              }
+              Row(verticalAlignment = Alignment.CenterVertically) {
+                FilterChip(
+                  selected = state.failuresOnlyFilter,
+                  onClick = { viewModel.setFailuresOnlyFilter(!state.failuresOnlyFilter) },
+                  label = { Text(strings.actionsFailuresOnly) },
+                  modifier = Modifier.testTag("actions_failures_only_chip"),
+                )
+                IconButton(onClick = { viewModel.refreshWorkflowRuns() }) {
+                  Icon(Icons.Rounded.Refresh, contentDescription = strings.refresh)
+                }
+              }
+            }
+
+            if (state.isLoadingActions) {
+              Spacer(Modifier.height(6.dp))
+              LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+
+            Spacer(Modifier.height(8.dp))
+            if (state.workflowRuns.isEmpty()) {
+              Text(
+                text = strings.actionsNoRuns,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            } else {
+              Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                state.workflowRuns.take(12).forEach { run ->
+                  val conclusionText = (run.conclusion ?: run.status).uppercase()
+                  val badgeColor = when {
+                    run.isFailure -> palette.errorAccent
+                    conclusionText == "SUCCESS" -> palette.successAccent
+                    else -> palette.warningAccent
+                  }
+                  GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    glowColor = if (run.isFailure) palette.errorAccent else null,
+                    contentPadding = PaddingValues(12.dp),
+                  ) {
+                    Row(
+                      modifier = Modifier.fillMaxWidth(),
+                      horizontalArrangement = Arrangement.SpaceBetween,
+                      verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                      Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                          text = "#${run.runNumber} • ${run.name}",
+                          style = MaterialTheme.typography.titleSmall,
+                          maxLines = 1,
+                          overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                          text = "${run.headBranch} • ${run.headSha.take(7)}",
+                          style = MaterialTheme.typography.labelSmall,
+                          color = palette.cyanGlow,
+                        )
+                      }
+                      CyberBadge(text = conclusionText, color = badgeColor)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    FlowRow(
+                      horizontalArrangement = Arrangement.spacedBy(8.dp),
+                      verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                      OutlinedButton(
+                        onClick = { viewModel.inspectWorkflowRun(run) },
+                        modifier = Modifier.testTag("actions_view_log_${run.id}"),
+                      ) {
+                        Icon(Icons.Rounded.Terminal, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(strings.viewBuildLogBtn)
+                      }
+                      OutlinedButton(
+                        onClick = { viewModel.downloadRunLogsZipToDownloads(run) },
+                        modifier = Modifier.testTag("actions_download_zip_${run.id}"),
+                      ) {
+                        Icon(Icons.Rounded.Archive, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(strings.downloadZipLogBtn)
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
+  }
+
+  state.inspectingRun?.let { run ->
+    val repoName = state.selectedRepo?.name ?: "repo"
+    BuildLogViewerDialog(
+      title = "#${run.runNumber} • ${state.inspectingJobTitle ?: run.name}",
+      subtitle = "${run.headBranch} • ${run.conclusion ?: run.status}",
+      suggestedFileName = "github_actions_${repoName}_run${run.runNumber}.log",
+      lines = state.inspectingJobLogLines,
+      isLoading = state.isLoadingJobLog,
+      strings = strings,
+      logExporter = viewModel.logExporter,
+      onDownloadZip = { viewModel.downloadRunLogsZipToDownloads(run) },
+      onDismiss = viewModel::closeJobBuildLog,
+    )
   }
 
   if (showCreateRepoDialog) {

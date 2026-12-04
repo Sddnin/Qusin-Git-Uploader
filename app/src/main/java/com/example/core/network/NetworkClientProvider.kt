@@ -16,7 +16,10 @@ import okio.BufferedSink
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 
-class NetworkClientProvider(private val tokenStore: TokenStore) {
+class NetworkClientProvider(
+  private val tokenStore: TokenStore,
+  private val vercelTokenStore: TokenStore? = null,
+) {
   val moshi: Moshi = Moshi.Builder()
     .addLast(KotlinJsonAdapterFactory())
     .build()
@@ -27,13 +30,21 @@ class NetworkClientProvider(private val tokenStore: TokenStore) {
     val builder = original.newBuilder()
       .header("User-Agent", "Qusin-Git-Uploader/1.0 (Android)")
 
-    // Security boundary: NEVER send GitHub PAT to any third-party host (e.g. external LFS S3 signed URLs)
+    // Security boundary: NEVER send credentials to unrelated third-party hosts (e.g. LFS S3 URLs)
     val isGitHubHost = host == "api.github.com" || host == "github.com" || host.endsWith(".github.com")
+    val isVercelHost = host == "api.vercel.com"
     val hasExplicitAuth = original.header("Authorization") != null
-    if (isGitHubHost && !hasExplicitAuth) {
-      val token = tokenStore.getToken()
-      if (!token.isNullOrBlank()) {
-        builder.header("Authorization", "Bearer $token")
+    if (!hasExplicitAuth) {
+      if (isGitHubHost) {
+        val token = tokenStore.getToken()
+        if (!token.isNullOrBlank()) {
+          builder.header("Authorization", "Bearer $token")
+        }
+      } else if (isVercelHost) {
+        val vToken = vercelTokenStore?.getToken()
+        if (!vToken.isNullOrBlank()) {
+          builder.header("Authorization", "Bearer $vToken")
+        }
       }
     }
     chain.proceed(builder.build())
@@ -88,6 +99,12 @@ class NetworkClientProvider(private val tokenStore: TokenStore) {
 
   val retrofit: Retrofit = Retrofit.Builder()
     .baseUrl("https://api.github.com/")
+    .client(okHttpClient)
+    .addConverterFactory(MoshiConverterFactory.create(moshi))
+    .build()
+
+  val vercelRetrofit: Retrofit = Retrofit.Builder()
+    .baseUrl("https://api.vercel.com/")
     .client(okHttpClient)
     .addConverterFactory(MoshiConverterFactory.create(moshi))
     .build()

@@ -22,6 +22,8 @@ import com.example.github.dto.PutContentRequestDto
 import com.example.github.dto.PutContentResponseDto
 import com.example.github.dto.RepoSearchResponseDto
 import com.example.github.dto.UpdateGitRefRequestDto
+import com.example.github.dto.WorkflowJobsResponseDto
+import com.example.github.dto.WorkflowRunsResponseDto
 import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import retrofit2.Response
@@ -212,4 +214,36 @@ interface GitHubApiService {
     @Path("repo") repo: String,
     @Query("per_page") perPage: Int = 5,
   ): Response<List<GitHubReleaseDto>>
+
+  @Headers("Accept: application/vnd.github+json", "X-GitHub-Api-Version: 2022-11-28")
+  @GET("repos/{owner}/{repo}/actions/runs")
+  suspend fun listWorkflowRuns(
+    @Path("owner") owner: String,
+    @Path("repo") repo: String,
+    @Query("per_page") perPage: Int = 20,
+  ): Response<WorkflowRunsResponseDto>
+
+  @Headers("Accept: application/vnd.github+json", "X-GitHub-Api-Version: 2022-11-28")
+  @GET("repos/{owner}/{repo}/actions/runs/{run_id}/jobs")
+  suspend fun listWorkflowJobs(
+    @Path("owner") owner: String,
+    @Path("repo") repo: String,
+    @Path("run_id") runId: Long,
+  ): Response<WorkflowJobsResponseDto>
+
+  @Streaming
+  @GET("repos/{owner}/{repo}/actions/jobs/{job_id}/logs")
+  suspend fun downloadJobLogs(
+    @Path("owner") owner: String,
+    @Path("repo") repo: String,
+    @Path("job_id") jobId: Long,
+  ): Response<ResponseBody>
+
+  @Streaming
+  @GET("repos/{owner}/{repo}/actions/runs/{run_id}/logs")
+  suspend fun downloadWorkflowRunLogs(
+    @Path("owner") owner: String,
+    @Path("repo") repo: String,
+    @Path("run_id") runId: Long,
+  ): Response<ResponseBody>
 }

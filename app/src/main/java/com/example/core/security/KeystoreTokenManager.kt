@@ -19,7 +19,12 @@ interface TokenStore {
   fun clearToken()
 }
 
-class KeystoreTokenManager(context: Context) : TokenStore {
+class KeystoreTokenManager(
+  context: Context,
+  private val keyAlias: String = DEFAULT_KEY_ALIAS,
+  private val ivPrefKey: String = DEFAULT_IV_KEY,
+  private val cipherPrefKey: String = DEFAULT_CIPHER_KEY,
+) : TokenStore {
   private val prefs: SharedPreferences =
     context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -37,15 +42,15 @@ class KeystoreTokenManager(context: Context) : TokenStore {
     val encrypted = cipher.doFinal(sanitized.toByteArray(StandardCharsets.UTF_8))
 
     prefs.edit()
-      .putString(KEY_IV, Base64.encodeToString(iv, Base64.NO_WRAP))
-      .putString(KEY_CIPHER, Base64.encodeToString(encrypted, Base64.NO_WRAP))
+      .putString(ivPrefKey, Base64.encodeToString(iv, Base64.NO_WRAP))
+      .putString(cipherPrefKey, Base64.encodeToString(encrypted, Base64.NO_WRAP))
       .apply()
   }
 
   @Synchronized
   override fun getToken(): String? {
-    val ivStr = prefs.getString(KEY_IV, null) ?: return null
-    val cipherStr = prefs.getString(KEY_CIPHER, null) ?: return null
+    val ivStr = prefs.getString(ivPrefKey, null) ?: return null
+    val cipherStr = prefs.getString(cipherPrefKey, null) ?: return null
     return try {
       val iv = Base64.decode(ivStr, Base64.NO_WRAP)
       val cipherBytes = Base64.decode(cipherStr, Base64.NO_WRAP)
@@ -63,17 +68,17 @@ class KeystoreTokenManager(context: Context) : TokenStore {
 
   @Synchronized
   override fun clearToken() {
-    prefs.edit().remove(KEY_IV).remove(KEY_CIPHER).apply()
+    prefs.edit().remove(ivPrefKey).remove(cipherPrefKey).apply()
   }
 
   private fun getOrCreateSecretKey(): SecretKey {
     val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-    val existing = keyStore.getEntry(KEY_ALIAS, null) as? KeyStore.SecretKeyEntry
+    val existing = keyStore.getEntry(keyAlias, null) as? KeyStore.SecretKeyEntry
     if (existing != null) return existing.secretKey
 
     val keyGenerator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
     val spec = KeyGenParameterSpec.Builder(
-      KEY_ALIAS,
+      keyAlias,
       KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
     )
       .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
@@ -87,11 +92,14 @@ class KeystoreTokenManager(context: Context) : TokenStore {
 
   companion object {
     private const val ANDROID_KEYSTORE = "AndroidKeyStore"
-    private const val KEY_ALIAS = "qusin_github_pat_aes_key"
+    const val DEFAULT_KEY_ALIAS = "qusin_github_pat_aes_key"
+    const val VERCEL_KEY_ALIAS = "qusin_vercel_token_aes_key"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
     private const val GCM_TAG_LENGTH_BITS = 128
     private const val PREFS_NAME = "qusin_secure_credentials"
-    private const val KEY_IV = "pat_iv"
-    private const val KEY_CIPHER = "pat_cipher"
+    const val DEFAULT_IV_KEY = "pat_iv"
+    const val DEFAULT_CIPHER_KEY = "pat_cipher"
+    const val VERCEL_IV_KEY = "vercel_iv"
+    const val VERCEL_CIPHER_KEY = "vercel_cipher"
   }
 }

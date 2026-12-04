@@ -23,8 +23,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.Archive
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.FolderOpen
@@ -68,6 +70,7 @@ import com.example.core.designsystem.GlassCard
 import com.example.core.designsystem.LocalCyberPalette
 import com.example.core.designsystem.SkeletonShimmerBox
 import com.example.core.designsystem.StatusBeacon
+import com.example.domain.model.TargetPlatform
 import com.example.domain.model.UploadStage
 
 enum class UploadQuickLaunchMode {
@@ -82,6 +85,7 @@ fun DashboardScreen(
   viewModel: DashboardViewModel,
   onNavigateUpload: (UploadQuickLaunchMode) -> Unit,
   onNavigateUpdate: () -> Unit,
+  onNavigateFiles: () -> Unit,
   onNavigateRepos: () -> Unit,
   onNavigateHistory: () -> Unit,
   onNavigateSettings: () -> Unit,
@@ -142,6 +146,20 @@ fun DashboardScreen(
                 .padding(18.dp),
               verticalArrangement = if (palette.isDark) Arrangement.spacedBy(14.dp) else Arrangement.SpaceBetween,
             ) {
+              val isVercel = state.activePlatform == TargetPlatform.VERCEL
+              val activeAvatar = if (isVercel) state.vercelUser?.avatarUrl else state.user?.avatarUrl
+              val activeHandle = if (isVercel) {
+                state.vercelUser?.let { "@${it.username} • Vercel" }
+              } else {
+                state.user?.let { "@${it.login} • GitHub" }
+              }
+              val activeSubtitle = if (isVercel) {
+                state.vercelUser?.name ?: strings.orbitalUplinkReady
+              } else {
+                state.user?.name ?: strings.orbitalUplinkReady
+              }
+              val isPlatformConnected = if (isVercel) state.vercelUser != null else state.user != null
+
               Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -152,10 +170,10 @@ fun DashboardScreen(
                   horizontalArrangement = Arrangement.spacedBy(12.dp),
                   modifier = Modifier.weight(1f),
                 ) {
-                  if (state.user?.avatarUrl != null) {
+                  if (activeAvatar != null) {
                     AsyncImage(
-                      model = state.user?.avatarUrl,
-                      contentDescription = state.user?.login,
+                      model = activeAvatar,
+                      contentDescription = activeHandle ?: strings.appName,
                       contentScale = ContentScale.Crop,
                       modifier = Modifier
                         .size(46.dp)
@@ -166,13 +184,13 @@ fun DashboardScreen(
                       modifier = Modifier
                         .size(46.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(palette.cyanGlow.copy(alpha = 0.14f)),
+                        .background((if (isVercel) palette.purpleGlow else palette.cyanGlow).copy(alpha = 0.14f)),
                       contentAlignment = Alignment.Center,
                     ) {
                       Icon(
-                        imageVector = Icons.Rounded.CloudUpload,
+                        imageVector = if (isVercel) Icons.Rounded.Bolt else Icons.Rounded.CloudUpload,
                         contentDescription = strings.appName,
-                        tint = palette.cyanGlow,
+                        tint = if (isVercel) palette.purpleGlow else palette.cyanGlow,
                         modifier = Modifier.size(24.dp),
                       )
                     }
@@ -188,14 +206,14 @@ fun DashboardScreen(
                   }
                   Column {
                     Text(
-                      text = state.user?.let { "@${it.login}" } ?: strings.appName,
+                      text = activeHandle ?: strings.appName,
                       style = MaterialTheme.typography.titleLarge,
                       color = heroTitleColor,
                       maxLines = 1,
                       overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                      text = state.user?.name ?: strings.orbitalUplinkReady,
+                      text = activeSubtitle,
                       style = MaterialTheme.typography.bodyMedium,
                       color = heroSubColor,
                       maxLines = 1,
@@ -205,19 +223,19 @@ fun DashboardScreen(
                 }
                 Spacer(Modifier.width(8.dp))
                 StatusBeacon(
-                  active = state.user != null,
-                  label = if (state.user != null) strings.connectedStatus else strings.disconnectedStatus,
+                  active = isPlatformConnected,
+                  label = if (isPlatformConnected) strings.connectedStatus else strings.disconnectedStatus,
                 )
               }
 
-              if (state.user == null && !state.isConnecting) {
+              if (!isPlatformConnected && !state.isConnecting) {
                 Row(
                   modifier = Modifier.fillMaxWidth(),
                   horizontalArrangement = Arrangement.SpaceBetween,
                   verticalAlignment = Alignment.CenterVertically,
                 ) {
                   Text(
-                    text = strings.connectGithubPrompt,
+                    text = if (isVercel) strings.connectVercelPrompt else strings.connectGithubPrompt,
                     style = MaterialTheme.typography.bodyMedium,
                     color = heroPromptColor,
                     modifier = Modifier.weight(1f),
@@ -229,8 +247,8 @@ fun DashboardScreen(
                     onClick = onNavigateRepos,
                     modifier = Modifier.testTag("dashboard_connect_button"),
                     colors = ButtonDefaults.buttonColors(
-                      containerColor = palette.cyanGlow,
-                      contentColor = Color(0xFF08111E),
+                      containerColor = if (isVercel) palette.purpleGlow else palette.cyanGlow,
+                      contentColor = if (isVercel) Color.White else Color(0xFF08111E),
                     ),
                   ) {
                     Text(strings.connectNow, fontWeight = FontWeight.SemiBold)
@@ -247,14 +265,25 @@ fun DashboardScreen(
                   modifier = Modifier.fillMaxWidth(),
                   horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                  CyberBadge(
-                    text = "Repos: ${(state.user?.publicRepos ?: 0) + (state.user?.privateRepos ?: 0)}",
-                    color = palette.cyanGlow,
-                  )
-                  CyberBadge(
-                    text = if (state.user?.hasWriteAccess == true) "Push Ready" else "Read-Only",
-                    color = if (state.user?.hasWriteAccess == true) palette.successAccent else palette.warningAccent,
-                  )
+                  if (isVercel) {
+                    CyberBadge(
+                      text = "Projects: ${state.recentVercelProjects.size}",
+                      color = palette.purpleGlow,
+                    )
+                    CyberBadge(
+                      text = "Vercel Deploy Ready",
+                      color = palette.successAccent,
+                    )
+                  } else {
+                    CyberBadge(
+                      text = "Repos: ${(state.user?.publicRepos ?: 0) + (state.user?.privateRepos ?: 0)}",
+                      color = palette.cyanGlow,
+                    )
+                    CyberBadge(
+                      text = if (state.user?.hasWriteAccess == true) "Push Ready" else "Read-Only",
+                      color = if (state.user?.hasWriteAccess == true) palette.successAccent else palette.warningAccent,
+                    )
+                  }
                 }
               }
             }
@@ -417,7 +446,7 @@ fun DashboardScreen(
         }
       }
 
-      // Quick Actions Grid (All 7 Requested Functions!)
+      // Quick Actions Grid (Adapts to active platform GitHub / Vercel + File Explorer)
       item {
         Text(
           text = strings.quickActions,
@@ -425,10 +454,17 @@ fun DashboardScreen(
         )
         Spacer(Modifier.height(10.dp))
         val mutedInk = MaterialTheme.colorScheme.onSurfaceVariant
+        val isVercel = state.activePlatform == TargetPlatform.VERCEL
         val actions = listOf(
-          QuickActionItem(strings.actionUploadProject, Icons.Rounded.RocketLaunch, palette.cyanGlow, "qa_upload_project") {
+          QuickActionItem(
+            title = if (isVercel) strings.actionDeployVercel else strings.actionUploadProject,
+            icon = Icons.Rounded.RocketLaunch,
+            color = if (isVercel) palette.purpleGlow else palette.cyanGlow,
+            tag = "qa_upload_project",
+          ) {
             onNavigateUpload(UploadQuickLaunchMode.PROJECT)
           },
+          QuickActionItem(strings.actionBrowseEditFiles, Icons.Rounded.Code, palette.cyanGlow, "qa_browse_edit_files", onNavigateFiles),
           QuickActionItem(strings.actionUpdateSync, Icons.Rounded.Sync, palette.successAccent, "qa_update_sync", onNavigateUpdate),
           QuickActionItem(strings.actionUploadZip, Icons.Rounded.Archive, palette.purpleGlow, "qa_upload_zip") {
             onNavigateUpload(UploadQuickLaunchMode.ZIP)
@@ -439,7 +475,13 @@ fun DashboardScreen(
           QuickActionItem(strings.actionSelectFiles, Icons.Rounded.InsertDriveFile, palette.cyanGlow, "qa_select_files") {
             onNavigateUpload(UploadQuickLaunchMode.FILES)
           },
-          QuickActionItem(strings.actionRepoManager, Icons.Rounded.AccountTree, palette.warningAccent, "qa_repo_manager", onNavigateRepos),
+          QuickActionItem(
+            title = if (isVercel) strings.actionVercelHub else strings.actionRepoManager,
+            icon = if (isVercel) Icons.Rounded.Bolt else Icons.Rounded.AccountTree,
+            color = palette.warningAccent,
+            tag = "qa_repo_manager",
+            onClick = onNavigateRepos,
+          ),
           QuickActionItem(strings.actionUploadHistory, Icons.Rounded.History, mutedInk, "qa_upload_history", onNavigateHistory),
           QuickActionItem(strings.actionSettings, Icons.Rounded.Settings, mutedInk, "qa_settings", onNavigateSettings),
         )
@@ -493,54 +535,107 @@ fun DashboardScreen(
         }
       }
 
-      // Recent Repositories
+      // Recent Repositories OR Recent Vercel Deployments
       item {
+        val isVercel = state.activePlatform == TargetPlatform.VERCEL
         Row(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.SpaceBetween,
           verticalAlignment = Alignment.CenterVertically,
         ) {
-          Text(strings.recentRepositories, style = MaterialTheme.typography.titleLarge)
+          Text(
+            text = if (isVercel) strings.recentDeployments else strings.recentRepositories,
+            style = MaterialTheme.typography.titleLarge,
+          )
           IconButton(onClick = onNavigateRepos) {
-            Icon(Icons.Rounded.FolderOpen, contentDescription = strings.actionRepoManager)
-          }
-        }
-        if (state.recentRepos.isEmpty()) {
-          GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Text(
-              text = strings.noRecentRepos,
-              style = MaterialTheme.typography.bodyMedium,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Icon(
+              imageVector = Icons.Rounded.FolderOpen,
+              contentDescription = if (isVercel) strings.actionVercelHub else strings.actionRepoManager,
             )
           }
-        } else {
-          LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(state.recentRepos, key = { it.id }) { repo ->
-              GlassCard(
-                modifier = Modifier.width(230.dp),
-                onClick = onNavigateRepos,
-              ) {
-                Text(
-                  text = repo.name,
-                  style = MaterialTheme.typography.titleMedium,
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                  text = repo.fullName,
-                  style = MaterialTheme.typography.labelMedium,
-                  color = palette.cyanGlow,
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                  CyberBadge(
-                    text = if (repo.isPrivate) "Private" else "Public",
-                    color = if (repo.isPrivate) palette.purpleGlow else palette.successAccent,
+        }
+        if (isVercel) {
+          if (state.recentVercelDeployments.isEmpty()) {
+            GlassCard(modifier = Modifier.fillMaxWidth()) {
+              Text(
+                text = strings.noRecentDeployments,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+          } else {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+              items(state.recentVercelDeployments, key = { it.uid }) { dep ->
+                val stateColor = when (dep.state.uppercase()) {
+                  "READY" -> palette.successAccent
+                  "ERROR", "CANCELED" -> palette.errorAccent
+                  else -> palette.warningAccent
+                }
+                GlassCard(
+                  modifier = Modifier.width(230.dp),
+                  onClick = onNavigateRepos,
+                ) {
+                  Text(
+                    text = dep.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                   )
-                  CyberBadge(text = repo.defaultBranch, color = palette.cyanGlow)
+                  Spacer(Modifier.height(4.dp))
+                  Text(
+                    text = dep.url.removePrefix("https://"),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = palette.cyanGlow,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                  )
+                  Spacer(Modifier.height(8.dp))
+                  Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    CyberBadge(text = dep.state, color = stateColor)
+                    CyberBadge(text = dep.target ?: "preview", color = palette.purpleGlow)
+                  }
+                }
+              }
+            }
+          }
+        } else {
+          if (state.recentRepos.isEmpty()) {
+            GlassCard(modifier = Modifier.fillMaxWidth()) {
+              Text(
+                text = strings.noRecentRepos,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+          } else {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+              items(state.recentRepos, key = { it.id }) { repo ->
+                GlassCard(
+                  modifier = Modifier.width(230.dp),
+                  onClick = onNavigateRepos,
+                ) {
+                  Text(
+                    text = repo.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                  )
+                  Spacer(Modifier.height(4.dp))
+                  Text(
+                    text = repo.fullName,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = palette.cyanGlow,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                  )
+                  Spacer(Modifier.height(8.dp))
+                  Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    CyberBadge(
+                      text = if (repo.isPrivate) "Private" else "Public",
+                      color = if (repo.isPrivate) palette.purpleGlow else palette.successAccent,
+                    )
+                    CyberBadge(text = repo.defaultBranch, color = palette.cyanGlow)
+                  }
                 }
               }
             }

@@ -70,6 +70,70 @@ fun resolveStrings(
   }
 }
 
+data class PlatformExtensionStrings(
+  val navFiles: String,
+  val platformGitHub: String,
+  val platformVercel: String,
+  val platformSwitchHint: String,
+  val connectVercelPrompt: String,
+  val actionDeployVercel: String,
+  val actionBrowseEditFiles: String,
+  val actionVercelHub: String,
+  val recentDeployments: String,
+  val noRecentDeployments: String,
+  val browseEditRepoFilesBtn: String,
+  val actionsRunsTitle: String,
+  val actionsFailuresOnly: String,
+  val actionsNoRuns: String,
+  val viewBuildLogBtn: String,
+  val downloadLogBtn: String,
+  val downloadZipLogBtn: String,
+  val saveLogAsBtn: String,
+  val buildLogErrorsOnly: String,
+  val buildLogSavedMsg: String,
+  val vercelAuthTitle: String,
+  val vercelTokenHint: String,
+  val vercelTokenHelpBtn: String,
+  val vercelTeamLabel: String,
+  val vercelPersonalScope: String,
+  val vercelProjectsTitle: String,
+  val vercelSearchProjectsHint: String,
+  val vercelCreateProjectBtn: String,
+  val vercelTargetProjectLabel: String,
+  val vercelProjectNameLabel: String,
+  val vercelFrameworkLabel: String,
+  val vercelBuildCommandLabel: String,
+  val vercelOutputDirLabel: String,
+  val vercelRootDirLabel: String,
+  val vercelProductionTargetLabel: String,
+  val deployToVercelBtn: String,
+  val deployingToVercelStatus: String,
+  val vercelOpenPreviewBtn: String,
+  val vercelDeploymentsTitle: String,
+  val vercelEnvVarsTitle: String,
+  val vercelAddEnvVarBtn: String,
+  val vercelEnvKeyLabel: String,
+  val vercelEnvValueLabel: String,
+  val projectFilesTitle: String,
+  val openFileExplorerBtn: String,
+  val loadFromGitHubRepoLabel: String,
+  val searchProjectFilesHint: String,
+  val allProjectFilesMode: String,
+  val flatListToggle: String,
+  val projectFilesEmptyHint: String,
+  val editorNewFileBtn: String,
+  val newFilePathLabel: String,
+  val newFileContentLabel: String,
+  val editorOpenBtn: String,
+  val editorSaveBtn: String,
+  val editorRevertBtn: String,
+  val editorDeleteFileBtn: String,
+  val editorUnsavedBadge: String,
+  val editorBinaryWarning: String,
+  val pushToGitHubBtn: String,
+  val pushOnlyModifiedLabel: String,
+)
+
 data class AppStrings(
   val isVi: Boolean,
   val appName: String,
@@ -276,6 +340,69 @@ data class AppStrings(
   val cancel: String,
   val confirm: String,
   val close: String,
-)
+  val ext: PlatformExtensionStrings,
+) {
+  val navFiles: String get() = ext.navFiles
+  val platformGitHub: String get() = ext.platformGitHub
+  val platformVercel: String get() = ext.platformVercel
+  val platformSwitchHint: String get() = ext.platformSwitchHint
+  val connectVercelPrompt: String get() = ext.connectVercelPrompt
+  val actionDeployVercel: String get() = ext.actionDeployVercel
+  val actionBrowseEditFiles: String get() = ext.actionBrowseEditFiles
+  val actionVercelHub: String get() = ext.actionVercelHub
+  val recentDeployments: String get() = ext.recentDeployments
+  val noRecentDeployments: String get() = ext.noRecentDeployments
+  val browseEditRepoFilesBtn: String get() = ext.browseEditRepoFilesBtn
+  val actionsRunsTitle: String get() = ext.actionsRunsTitle
+  val actionsFailuresOnly: String get() = ext.actionsFailuresOnly
+  val actionsNoRuns: String get() = ext.actionsNoRuns
+  val viewBuildLogBtn: String get() = ext.viewBuildLogBtn
+  val downloadLogBtn: String get() = ext.downloadLogBtn
+  val downloadZipLogBtn: String get() = ext.downloadZipLogBtn
+  val saveLogAsBtn: String get() = ext.saveLogAsBtn
+  val buildLogErrorsOnly: String get() = ext.buildLogErrorsOnly
+  val buildLogSavedMsg: String get() = ext.buildLogSavedMsg
+  val vercelAuthTitle: String get() = ext.vercelAuthTitle
+  val vercelTokenHint: String get() = ext.vercelTokenHint
+  val vercelTokenHelpBtn: String get() = ext.vercelTokenHelpBtn
+  val vercelTeamLabel: String get() = ext.vercelTeamLabel
+  val vercelPersonalScope: String get() = ext.vercelPersonalScope
+  val vercelProjectsTitle: String get() = ext.vercelProjectsTitle
+  val vercelSearchProjectsHint: String get() = ext.vercelSearchProjectsHint
+  val vercelCreateProjectBtn: String get() = ext.vercelCreateProjectBtn
+  val vercelTargetProjectLabel: String get() = ext.vercelTargetProjectLabel
+  val vercelProjectNameLabel: String get() = ext.vercelProjectNameLabel
+  val vercelFrameworkLabel: String get() = ext.vercelFrameworkLabel
+  val vercelBuildCommandLabel: String get() = ext.vercelBuildCommandLabel
+  val vercelOutputDirLabel: String get() = ext.vercelOutputDirLabel
+  val vercelRootDirLabel: String get() = ext.vercelRootDirLabel
+  val vercelProductionTargetLabel: String get() = ext.vercelProductionTargetLabel
+  val deployToVercelBtn: String get() = ext.deployToVercelBtn
+  val deployingToVercelStatus: String get() = ext.deployingToVercelStatus
+  val vercelOpenPreviewBtn: String get() = ext.vercelOpenPreviewBtn
+  val vercelDeploymentsTitle: String get() = ext.vercelDeploymentsTitle
+  val vercelEnvVarsTitle: String get() = ext.vercelEnvVarsTitle
+  val vercelAddEnvVarBtn: String get() = ext.vercelAddEnvVarBtn
+  val vercelEnvKeyLabel: String get() = ext.vercelEnvKeyLabel
+  val vercelEnvValueLabel: String get() = ext.vercelEnvValueLabel
+  val projectFilesTitle: String get() = ext.projectFilesTitle
+  val openFileExplorerBtn: String get() = ext.openFileExplorerBtn
+  val loadFromGitHubRepoLabel: String get() = ext.loadFromGitHubRepoLabel
+  val searchProjectFilesHint: String get() = ext.searchProjectFilesHint
+  val allProjectFilesMode: String get() = ext.allProjectFilesMode
+  val flatListToggle: String get() = ext.flatListToggle
+  val projectFilesEmptyHint: String get() = ext.projectFilesEmptyHint
+  val editorNewFileBtn: String get() = ext.editorNewFileBtn
+  val newFilePathLabel: String get() = ext.newFilePathLabel
+  val newFileContentLabel: String get() = ext.newFileContentLabel
+  val editorOpenBtn: String get() = ext.editorOpenBtn
+  val editorSaveBtn: String get() = ext.editorSaveBtn
+  val editorRevertBtn: String get() = ext.editorRevertBtn
+  val editorDeleteFileBtn: String get() = ext.editorDeleteFileBtn
+  val editorUnsavedBadge: String get() = ext.editorUnsavedBadge
+  val editorBinaryWarning: String get() = ext.editorBinaryWarning
+  val pushToGitHubBtn: String get() = ext.pushToGitHubBtn
+  val pushOnlyModifiedLabel: String get() = ext.pushOnlyModifiedLabel
+}
 
 val LocalStrings = staticCompositionLocalOf { ViStrings }

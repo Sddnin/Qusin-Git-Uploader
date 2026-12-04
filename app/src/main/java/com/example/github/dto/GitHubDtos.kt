@@ -233,3 +233,47 @@ data class GitHubReleaseDto(
   @Json(name = "html_url") val htmlUrl: String = "",
   val assets: List<GitHubReleaseAssetDto> = emptyList(),
 )
+
+@JsonClass(generateAdapter = true)
+data class WorkflowRunsResponseDto(
+  @Json(name = "total_count") val totalCount: Int = 0,
+  @Json(name = "workflow_runs") val workflowRuns: List<WorkflowRunDto> = emptyList(),
+)
+
+@JsonClass(generateAdapter = true)
+data class WorkflowRunDto(
+  val id: Long,
+  val name: String? = null,
+  @Json(name = "display_title") val displayTitle: String? = null,
+  @Json(name = "head_branch") val headBranch: String? = null,
+  @Json(name = "head_sha") val headSha: String = "",
+  val status: String = "",
+  val conclusion: String? = null,
+  @Json(name = "html_url") val htmlUrl: String = "",
+  @Json(name = "created_at") val createdAt: String = "",
+  @Json(name = "updated_at") val updatedAt: String = "",
+  @Json(name = "run_number") val runNumber: Int = 0,
+)
+
+@JsonClass(generateAdapter = true)
+data class WorkflowJobsResponseDto(
+  @Json(name = "total_count") val totalCount: Int = 0,
+  val jobs: List<WorkflowJobDto> = emptyList(),
+)
+
+@JsonClass(generateAdapter = true)
+data class WorkflowStepDto(
+  val name: String = "",
+  val status: String = "",
+  val conclusion: String? = null,
+  val number: Int = 0,
+)
+
+@JsonClass(generateAdapter = true)
+data class WorkflowJobDto(
+  val id: Long,
+  val name: String = "",
+  val status: String = "",
+  val conclusion: String? = null,
+  val steps: List<WorkflowStepDto> = emptyList(),
+)
